@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   leer:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     env: {PYTHONIOENCODING: utf-8}
     steps:
@@ -15,9 +15,10 @@ jobs:
         with: {python-version: "3.12", cache: pip}
       - run: pip install -q -r requirements.txt
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa >/dev/null
-      - run: python prueba/ver.py
-        if: always()
       - run: python prueba/comparar.py
         if: always()
       - run: python leer_inamhi.py
         if: always()
+      - name: Segunda vuelta (no debe cambiar nada)
+        if: always()
+        run: sha256sum datos/*; python leer_inamhi.py > /dev/null; sha256sum datos/*

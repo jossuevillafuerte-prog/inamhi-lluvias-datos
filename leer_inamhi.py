@@ -4,6 +4,7 @@ import datetime as dt, hashlib, html, json, re, sys, urllib.error, urllib.parse,
 from pathlib import Path
 import openpyxl
 import lector_advertencia as A, lector_pronostico as P
+from ocr import texto
 
 AQUI = Path(__file__).resolve().parent
 EXCEL, ESTADO, SIN_LEER = AQUI / 'datos/INAMHI_lluvias.xlsx', AQUI / 'datos/estado.json', AQUI / 'sin_leer'
@@ -71,6 +72,13 @@ def pronostico(wb, datos, CAN):
     c = [sum(1 for n, _ in niv.values() if n == k) for k in range(5)]
     return {'desde': f16(d), 'hasta': f16(h), 'lectura': f'tormenta {c[4]}, fuerte {c[3]}, moderada {c[2]}, leve {c[1]}, sin mencionar {c[0]}; {res}'}
 
+def es_advertencia(datos):
+    """La SNGR pone a veces la advertencia vigente en el enlace del pronóstico."""
+    import io, pypdf
+    from PIL import Image
+    g = [i.image for i in pypdf.PdfReader(io.BytesIO(datos)).pages[0].images]
+    return bool(g) and re.search(r'\bN[oOº°]\.?\s*\d{1,3}\b.*DESDE:', texto(max(g, key=lambda i: i.size[0] * i.size[1]).convert('RGB').resize((1080, 1440), Image.BICUBIC)), re.S) is not None
+
 def fecha_erfen(u):
     n = urllib.parse.unquote(u).rsplit('/', 1)[-1].lower()
     try:
@@ -92,15 +100,22 @@ def main():
     est = json.loads(ESTADO.read_text('utf-8')) if ESTADO.exists() else {}
     wb = openpyxl.load_workbook(EXCEL)
     avisos, cambio, t = [], False, ahora()
-    for nom, url, leer, Mal in (('advertencia', URL_ADV, advertencia, A.NoSegura), ('pronostico', URL_PRON, pronostico, P.NoSegura)):
+    for nom, url, leer in (('advertencia', URL_ADV, advertencia), ('pronostico', URL_PRON, pronostico)):
         e = est.setdefault(nom, {})
         try:
             datos, h, mod = documento(url, e)
             if datos is not None:
                 try:
-                    e.update(leer(wb, datos, CAN), sin_leer=None)
-                    print(nom, 'NUEVO', e['lectura'])
-                except Mal as x:
+                    if nom == 'pronostico' and es_advertencia(datos):
+                        a = est['advertencia']
+                        if h != a.get('huella'):
+                            a.update(advertencia(wb, datos, CAN), sin_leer=None, huella=h)
+                        e.update(sin_leer=None, nota=f"El {f16(t)} el enlace del pronóstico tenía la advertencia N.º {a.get('numero')}")
+                        print(nom, e['nota'])
+                    else:
+                        e.update(leer(wb, datos, CAN), sin_leer=None); e.pop('nota', None)
+                        print(nom, 'NUEVO', e['lectura'])
+                except (A.NoSegura, P.NoSegura) as x:
                     SIN_LEER.mkdir(exist_ok=True); (SIN_LEER / f'{nom}_{t:%Y%m%d_%H%M}.pdf').write_bytes(datos)
                     e['sin_leer'] = str(x)
                 e['huella'] = h; cambio = True
@@ -116,7 +131,7 @@ def main():
     indicador(wb, 'SinLeer', 1 if s else 0, s)
     if not any(a.startswith('advertencia: ') and 'sin leer' not in a for a in avisos): est['revisado'] = f16(t)
     ant = est.get('excel_actualizado')
-    if cambio or not ant or t - dt.datetime.strptime(ant, '%Y-%m-%d %H:%M') >= dt.timedelta(hours=CADA):
+    if cambio or not ant or (est.get('revisado') == f16(t) and t - dt.datetime.strptime(ant, '%Y-%m-%d %H:%M') >= dt.timedelta(hours=CADA)):
         if 'revisado' in est:
             r = dt.datetime.strptime(est['revisado'], '%Y-%m-%d %H:%M')
             indicador(wb, 'UltimaRevision', round((r - dt.datetime(1899, 12, 30)).total_seconds() / 86400, 6), est['revisado'])
