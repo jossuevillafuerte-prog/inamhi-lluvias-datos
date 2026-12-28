@@ -1,0 +1,37 @@
+name: Prueba de lectura
+on:
+  push:
+    branches: [prueba]
+permissions:
+  contents: read
+jobs:
+  leer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {so: windows-latest, ocr: windows}
+          - {so: ubuntu-latest, ocr: tesseract}
+    runs-on: ${{ matrix.so }}
+    timeout-minutes: 15
+    env: {OCR: "${{ matrix.ocr }}", PYTHONIOENCODING: utf-8, PYTHONUTF8: "1"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - name: Lector de Windows en español
+        if: matrix.ocr == 'windows'
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Get-WindowsCapability -Online -Name 'Language.OCR~~~e*' | Where-Object { $_.State -eq 'Installed' -or $_.Name -like '*es-ES*' } | Format-Table Name,State
+          Measure-Command { Add-WindowsCapability -Online -Name 'Language.OCR~~~es-ES~0.0.1.0' } | ForEach-Object { "Instalado en $([int]$_.TotalSeconds) s" }
+      - name: Tesseract en español
+        if: matrix.ocr == 'tesseract'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa >/dev/null && tesseract --version | head -1
+      - name: Comparar con las lecturas revisadas
+        run: python prueba/comparar.py
+      - name: Descargar y leer lo publicado
+        if: always()
+        run: python leer_inamhi.py
