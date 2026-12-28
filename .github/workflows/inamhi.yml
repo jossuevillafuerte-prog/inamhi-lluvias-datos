@@ -1,0 +1,35 @@
+# Lee la advertencia y el pronóstico de lluvias del INAMHI y guarda el Excel.
+# No usa contraseñas: solo lee páginas públicas y escribe en este mismo repositorio.
+name: Leer INAMHI
+on:
+  schedule:
+    - cron: "50 */3 * * *"   # respaldo: el horario de GitHub es irregular
+  workflow_dispatch: {}
+  repository_dispatch:       # lo lanza Power Automate
+    types: [leer-inamhi]
+permissions:
+  contents: write
+concurrency:
+  group: inamhi
+jobs:
+  leer:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env: {PYTHONIOENCODING: utf-8, OCR: tesseract}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa >/dev/null
+      - run: python leer_inamhi.py
+      - name: Guardar si cambió
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos
+          git diff --cached --quiet || { git commit -q -m "Lectura actualizada"; git push -q; }
+      - name: Conservar los PDF que no se pudieron leer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: sin-leer, path: sin_leer/, if-no-files-found: ignore, retention-days: 30}
