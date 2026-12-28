@@ -1,12 +1,13 @@
 {
- "revisado": "2026-12-27 18:20",
+ "revisado": "2026-12-28 09:00",
  "advertencia": {
   "numero": 95,
   "desde": "2026-12-28 16:00",
   "hasta": "2027-01-01 16:00",
   "lectura": "ajuste 0.750, claros 209, dudosos 4, Galápagos 3",
   "sin_leer": null,
-  "huella": "94c9d77651cd5c78547b62172821a9ab190fd605266bb1f1d484411d7bafecd7"
+  "huella": "94c9d77651cd5c78547b62172821a9ab190fd605266bb1f1d484411d7bafecd7",
+  "modificado": "Sun, 27 Dec 2026 23:10:06 GMT"
  },
  "pronostico": {
   "sin_leer": null,
@@ -21,7 +22,5 @@
  "excel_actualizado": "2026-12-28 07:20",
  "excel_bytes": 116104,
  "excel_sha256": "14d741c9eff54cf726d71efbae26113e8a622b0f7d3317624e441a109da021a4",
- "avisos": [
-  "advertencia: URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)>"
- ]
+ "avisos": []
 }
