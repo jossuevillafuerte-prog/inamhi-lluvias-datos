@@ -1,5 +1,5 @@
 {
- "revisado": "2026-12-30 22:00",
+ "revisado": "2026-12-31 03:00",
  "advertencia": {
   "numero": 95,
   "desde": "2026-12-28 16:00",
@@ -19,8 +19,8 @@
   "fecha": "2026-12-22",
   "enlace": "https://alertasecuador.gob.ec/el_nino/wp-content/uploads/2026/12/erfen_20261222.pdf"
  },
- "excel_actualizado": "2026-12-30 22:00",
- "excel_bytes": 116097,
- "excel_sha256": "fcf28d3df5e3ddc69a30bf109bee9570006f15745437de36427149c21dc98a0c",
+ "excel_actualizado": "2026-12-31 03:00",
+ "excel_bytes": 116098,
+ "excel_sha256": "0b239261eb5ace2e3e9eab09c202c0cd495400a19d05bdc39822eca1f9311256",
  "avisos": []
 }
